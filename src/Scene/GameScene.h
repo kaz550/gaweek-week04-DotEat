@@ -4,6 +4,7 @@
 #include "../Game/Enemy.h"
 #include "../Game/TileMap.h"
 #include "SceneContext.h"
+#include <vector>
 
 class SceneManager;
 
@@ -33,24 +34,28 @@ private:
 private:
     void HandleInput_(const class Input& input);
     void UpdatePlayer_(float dt);
-    void UpdateEnemy_(float dt);
+    void UpdateEnemies_(float dt);
     void UpdateEnemyState_(float dt);
+
     void CheckCollision_();
     void OnPlayerMiss_();
-    void OnEnemyEaten_();
+    void OnEnemyEaten_(Enemy& enemy);
+
     void ResetPositions_();
+    void StartStage_(int stageNumber);
+    void SetupEnemiesForStage_(int stageNumber);
 
 private:
     SceneManager* m_mgr = nullptr;
 
     TileMap m_tileMap;
     Player m_player;
-    Enemy m_enemy;
+    std::vector<Enemy> m_enemies;
 
     int m_score = 0;
     int m_collectedDots = 0;
     int m_lives = 3;
-    bool m_isClear = false;
+    int m_stageNumber = 1;
     bool m_isGameOver = false;
 
     float m_playerMoveTimer = 0.0f;

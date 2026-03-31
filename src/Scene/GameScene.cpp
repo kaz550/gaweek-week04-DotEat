@@ -11,24 +11,18 @@ GameScene::GameScene(SceneManager* mgr)
 
 void GameScene::Enter()
 {
-    m_tileMap.Load();
-    m_player.Reset(m_tileMap.GetPlayerStart());
-    m_enemy.Reset({ 10, 10 });
-
     m_score = 0;
     m_collectedDots = 0;
     m_lives = 3;
-    m_isClear = false;
+    m_stageNumber = 1;
     m_isGameOver = false;
 
-    m_playerMoveTimer = 0.0f;
-    m_enemyMoveTimer = 0.0f;
-    m_frightenedTimer = 0.0f;
+    StartStage_(m_stageNumber);
 }
 
 void GameScene::Update(float dt, const Input& input)
 {
-    if (m_isClear || m_isGameOver)
+    if (m_isGameOver)
     {
         return;
     }
@@ -36,7 +30,7 @@ void GameScene::Update(float dt, const Input& input)
     HandleInput_(input);
     UpdateEnemyState_(dt);
     UpdatePlayer_(dt);
-    UpdateEnemy_(dt);
+    UpdateEnemies_(dt);
 }
 
 void GameScene::Draw()
@@ -54,37 +48,36 @@ void GameScene::Draw()
 
     m_tileMap.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
     m_player.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
-    m_enemy.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
+
+    for (const Enemy& enemy : m_enemies)
+    {
+        enemy.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
+    }
 
     DrawFormatString(HUD_X, HUD_Y, GetColor(255, 255, 255), "SCORE : %d", m_score);
-    DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "DOT   : %d", m_collectedDots);
-    DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
-    DrawFormatString(HUD_X, HUD_Y + 120, GetColor(255, 255, 255), "LIFE  : %d", m_lives);
+    DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "STAGE : %d", m_stageNumber);
+    DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LIFE  : %d", m_lives);
+    DrawFormatString(HUD_X, HUD_Y + 120, GetColor(255, 255, 255), "ENEMY : %d", static_cast<int>(m_enemies.size()));
+    DrawFormatString(HUD_X, HUD_Y + 160, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
 
-    DrawString(HUD_X, HUD_Y + 180, "Week4 Dot Eat - Day6", GetColor(180, 180, 180));
-    DrawString(HUD_X, HUD_Y + 230, "[Move]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 260, "Hold Arrow / WASD", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 220, "Week4 Dot Eat - Complete", GetColor(180, 180, 180));
+    DrawString(HUD_X, HUD_Y + 270, "[Move]", GetColor(255, 220, 120));
+    DrawString(HUD_X, HUD_Y + 300, "Hold Arrow / WASD", GetColor(220, 220, 220));
 
-    DrawString(HUD_X, HUD_Y + 320, "[Today]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 350, "- Collision", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 380, "- Miss / Retry", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 410, "- Eat Enemy", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 360, "[Features]", GetColor(255, 220, 120));
+    DrawString(HUD_X, HUD_Y + 390, "- Stage Progress", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 420, "- More Enemies", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 450, "- Chase / Escape AI", GetColor(220, 220, 220));
 
     if (m_frightenedTimer > 0.0f)
     {
         DrawFormatString(
             HUD_X,
-            HUD_Y + 470,
+            HUD_Y + 510,
             GetColor(120, 220, 255),
             "FRIGHTENED : %.1f",
             m_frightenedTimer
         );
-    }
-
-    if (m_isClear)
-    {
-        DrawBox(300, 300, 980, 380, GetColor(0, 0, 0), TRUE);
-        DrawString(520, 325, "ALL DOTS CLEAR!", GetColor(255, 240, 120));
     }
 
     if (m_isGameOver)
@@ -125,13 +118,15 @@ void GameScene::UpdateEnemyState_(float dt)
         }
     }
 
+    Enemy::State state = Enemy::State::Normal;
     if (m_frightenedTimer > 0.0f)
     {
-        m_enemy.SetState(Enemy::State::Frightened);
+        state = Enemy::State::Frightened;
     }
-    else
+
+    for (Enemy& enemy : m_enemies)
     {
-        m_enemy.SetState(Enemy::State::Normal);
+        enemy.SetState(state);
     }
 }
 
@@ -171,43 +166,53 @@ void GameScene::UpdatePlayer_(float dt)
 
         if (m_tileMap.GetRemainingDotCount() <= 0)
         {
-            m_isClear = true;
+            ++m_stageNumber;
+            StartStage_(m_stageNumber);
             break;
         }
     }
 }
 
-void GameScene::UpdateEnemy_(float dt)
+void GameScene::UpdateEnemies_(float dt)
 {
     m_enemyMoveTimer += dt;
 
     while (m_enemyMoveTimer >= ENEMY_MOVE_INTERVAL)
     {
         m_enemyMoveTimer -= ENEMY_MOVE_INTERVAL;
-        m_enemy.Step(m_tileMap, m_player.GetPosition());
 
-        CheckCollision_();
-        if (m_isGameOver)
+        for (Enemy& enemy : m_enemies)
         {
-            break;
+            enemy.Step(m_tileMap, m_player.GetPosition());
+            CheckCollision_();
+
+            if (m_isGameOver)
+            {
+                return;
+            }
         }
     }
 }
 
 void GameScene::CheckCollision_()
 {
-    if (m_player.GetPosition() != m_enemy.GetPosition())
+    for (Enemy& enemy : m_enemies)
     {
-        return;
-    }
+        if (m_player.GetPosition() != enemy.GetPosition())
+        {
+            continue;
+        }
 
-    if (m_enemy.GetState() == Enemy::State::Frightened)
-    {
-        OnEnemyEaten_();
-    }
-    else
-    {
-        OnPlayerMiss_();
+        if (enemy.GetState() == Enemy::State::Frightened)
+        {
+            OnEnemyEaten_(enemy);
+        }
+        else
+        {
+            OnPlayerMiss_();
+        }
+
+        return;
     }
 }
 
@@ -226,22 +231,68 @@ void GameScene::OnPlayerMiss_()
     ResetPositions_();
 }
 
-void GameScene::OnEnemyEaten_()
+void GameScene::OnEnemyEaten_(Enemy& enemy)
 {
     m_score += 200;
-    m_enemy.Reset(m_enemy.GetStartPosition());
+    enemy.Reset(enemy.GetStartPosition());
 
     if (m_frightenedTimer > 0.0f)
     {
-        m_enemy.SetState(Enemy::State::Frightened);
+        enemy.SetState(Enemy::State::Frightened);
     }
 }
 
 void GameScene::ResetPositions_()
 {
     m_player.Reset(m_tileMap.GetPlayerStart());
-    m_enemy.Reset(m_enemy.GetStartPosition());
+
+    for (Enemy& enemy : m_enemies)
+    {
+        enemy.Reset(enemy.GetStartPosition());
+    }
+
+    UpdateEnemyState_(0.0f);
 
     m_playerMoveTimer = 0.0f;
     m_enemyMoveTimer = 0.0f;
+}
+
+void GameScene::StartStage_(int stageNumber)
+{
+    m_tileMap.Load();
+    m_player.Reset(m_tileMap.GetPlayerStart());
+
+    SetupEnemiesForStage_(stageNumber);
+
+    m_frightenedTimer = 0.0f;
+    m_playerMoveTimer = 0.0f;
+    m_enemyMoveTimer = 0.0f;
+}
+
+void GameScene::SetupEnemiesForStage_(int stageNumber)
+{
+    m_enemies.clear();
+
+    const int enemyCount = stageNumber;
+    const GridPos enemyStarts[] =
+    {
+        { 10, 10 },
+        { 9, 10 },
+        { 11, 10 },
+        { 10, 9 },
+        { 10, 11 },
+        { 9, 9 },
+        { 11, 11 },
+        { 9, 11 }
+    };
+
+    const int maxStarts = static_cast<int>(sizeof(enemyStarts) / sizeof(enemyStarts[0]));
+    const int spawnCount = enemyCount < maxStarts ? enemyCount : maxStarts;
+
+    for (int i = 0; i < spawnCount; ++i)
+    {
+        Enemy enemy;
+        enemy.Reset(enemyStarts[i]);
+        m_enemies.push_back(enemy);
+    }
 }
