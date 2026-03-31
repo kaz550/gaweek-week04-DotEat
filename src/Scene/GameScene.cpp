@@ -24,6 +24,13 @@ void GameScene::Update(float dt, const Input& input)
 {
     if (m_isGameOver)
     {
+        
+        if (input.Triggered(Action::Decide))
+        {
+            m_mgr->Context().lastScore = static_cast<float>(m_score);
+            m_mgr->Context().resultKind = ResultKind::GameOver;
+            m_mgr->RequestChange(SceneType::Result);
+        }
         return;
     }
 
