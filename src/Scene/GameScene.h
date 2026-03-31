@@ -35,6 +35,10 @@ private:
     void UpdatePlayer_(float dt);
     void UpdateEnemy_(float dt);
     void UpdateEnemyState_(float dt);
+    void CheckCollision_();
+    void OnPlayerMiss_();
+    void OnEnemyEaten_();
+    void ResetPositions_();
 
 private:
     SceneManager* m_mgr = nullptr;
@@ -45,7 +49,9 @@ private:
 
     int m_score = 0;
     int m_collectedDots = 0;
+    int m_lives = 3;
     bool m_isClear = false;
+    bool m_isGameOver = false;
 
     float m_playerMoveTimer = 0.0f;
     float m_enemyMoveTimer = 0.0f;

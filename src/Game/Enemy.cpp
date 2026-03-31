@@ -6,6 +6,7 @@
 
 void Enemy::Reset(const GridPos& startPos)
 {
+    m_startPos = startPos;
     m_pos = startPos;
     m_direction = Direction::Left;
     m_state = State::Normal;
@@ -37,6 +38,11 @@ Enemy::State Enemy::GetState() const
 GridPos Enemy::GetPosition() const
 {
     return m_pos;
+}
+
+GridPos Enemy::GetStartPosition() const
+{
+    return m_startPos;
 }
 
 Enemy::Direction Enemy::GetDirection() const

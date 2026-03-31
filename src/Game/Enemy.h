@@ -28,6 +28,7 @@ public:
     State GetState() const;
 
     GridPos GetPosition() const;
+    GridPos GetStartPosition() const;
     Direction GetDirection() const;
     void Draw(int fieldX, int fieldY, int cellSize) const;
 
@@ -40,6 +41,7 @@ private:
 
 private:
     GridPos m_pos{};
+    GridPos m_startPos{};
     Direction m_direction = Direction::Left;
     State m_state = State::Normal;
 };

@@ -17,7 +17,9 @@ void GameScene::Enter()
 
     m_score = 0;
     m_collectedDots = 0;
+    m_lives = 3;
     m_isClear = false;
+    m_isGameOver = false;
 
     m_playerMoveTimer = 0.0f;
     m_enemyMoveTimer = 0.0f;
@@ -26,7 +28,7 @@ void GameScene::Enter()
 
 void GameScene::Update(float dt, const Input& input)
 {
-    if (m_isClear)
+    if (m_isClear || m_isGameOver)
     {
         return;
     }
@@ -57,21 +59,22 @@ void GameScene::Draw()
     DrawFormatString(HUD_X, HUD_Y, GetColor(255, 255, 255), "SCORE : %d", m_score);
     DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "DOT   : %d", m_collectedDots);
     DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
+    DrawFormatString(HUD_X, HUD_Y + 120, GetColor(255, 255, 255), "LIFE  : %d", m_lives);
 
-    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day5", GetColor(180, 180, 180));
-    DrawString(HUD_X, HUD_Y + 190, "[Move]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 220, "Hold Arrow / WASD", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 180, "Week4 Dot Eat - Day6", GetColor(180, 180, 180));
+    DrawString(HUD_X, HUD_Y + 230, "[Move]", GetColor(255, 220, 120));
+    DrawString(HUD_X, HUD_Y + 260, "Hold Arrow / WASD", GetColor(220, 220, 220));
 
-    DrawString(HUD_X, HUD_Y + 280, "[Today]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 310, "- Power Food", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 340, "- Frightened State", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 370, "- Run Away AI", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 320, "[Today]", GetColor(255, 220, 120));
+    DrawString(HUD_X, HUD_Y + 350, "- Collision", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 380, "- Miss / Retry", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 410, "- Eat Enemy", GetColor(220, 220, 220));
 
     if (m_frightenedTimer > 0.0f)
     {
         DrawFormatString(
             HUD_X,
-            HUD_Y + 430,
+            HUD_Y + 470,
             GetColor(120, 220, 255),
             "FRIGHTENED : %.1f",
             m_frightenedTimer
@@ -82,6 +85,12 @@ void GameScene::Draw()
     {
         DrawBox(300, 300, 980, 380, GetColor(0, 0, 0), TRUE);
         DrawString(520, 325, "ALL DOTS CLEAR!", GetColor(255, 240, 120));
+    }
+
+    if (m_isGameOver)
+    {
+        DrawBox(300, 300, 980, 380, GetColor(0, 0, 0), TRUE);
+        DrawString(560, 325, "GAME OVER", GetColor(255, 100, 100));
     }
 }
 
@@ -154,6 +163,12 @@ void GameScene::UpdatePlayer_(float dt)
             m_frightenedTimer = FRIGHTENED_DURATION;
         }
 
+        CheckCollision_();
+        if (m_isGameOver)
+        {
+            break;
+        }
+
         if (m_tileMap.GetRemainingDotCount() <= 0)
         {
             m_isClear = true;
@@ -170,5 +185,63 @@ void GameScene::UpdateEnemy_(float dt)
     {
         m_enemyMoveTimer -= ENEMY_MOVE_INTERVAL;
         m_enemy.Step(m_tileMap, m_player.GetPosition());
+
+        CheckCollision_();
+        if (m_isGameOver)
+        {
+            break;
+        }
     }
+}
+
+void GameScene::CheckCollision_()
+{
+    if (m_player.GetPosition() != m_enemy.GetPosition())
+    {
+        return;
+    }
+
+    if (m_enemy.GetState() == Enemy::State::Frightened)
+    {
+        OnEnemyEaten_();
+    }
+    else
+    {
+        OnPlayerMiss_();
+    }
+}
+
+void GameScene::OnPlayerMiss_()
+{
+    --m_lives;
+
+    if (m_lives <= 0)
+    {
+        m_lives = 0;
+        m_isGameOver = true;
+        return;
+    }
+
+    m_frightenedTimer = 0.0f;
+    ResetPositions_();
+}
+
+void GameScene::OnEnemyEaten_()
+{
+    m_score += 200;
+    m_enemy.Reset(m_enemy.GetStartPosition());
+
+    if (m_frightenedTimer > 0.0f)
+    {
+        m_enemy.SetState(Enemy::State::Frightened);
+    }
+}
+
+void GameScene::ResetPositions_()
+{
+    m_player.Reset(m_tileMap.GetPlayerStart());
+    m_enemy.Reset(m_enemy.GetStartPosition());
+
+    m_playerMoveTimer = 0.0f;
+    m_enemyMoveTimer = 0.0f;
 }
