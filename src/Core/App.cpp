@@ -13,7 +13,7 @@ bool App::InitDxLib_()
 {
 	ChangeWindowMode(TRUE);
 	SetGraphMode(SCREEN_W, SCREEN_H, 32);
-	SetMainWindowText("Game A Week - Week4 (Day1)");
+	SetMainWindowText("Game A Week - Week4 (Day4)");
 
 	if (DxLib_Init() == -1) return false;
 

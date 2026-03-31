@@ -56,13 +56,13 @@ void GameScene::Draw()
     DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "DOT   : %d", m_collectedDots);
     DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
 
-    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day3", GetColor(180, 180, 180));
+    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day4", GetColor(180, 180, 180));
     DrawString(HUD_X, HUD_Y + 190, "[Move]", GetColor(255, 220, 120));
     DrawString(HUD_X, HUD_Y + 220, "Hold Arrow / WASD", GetColor(220, 220, 220));
 
     DrawString(HUD_X, HUD_Y + 280, "[Today]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 310, "- Enemy Class", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 340, "- Random Branch", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 310, "- Manhattan AI", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 340, "- Chase Player", GetColor(220, 220, 220));
     DrawString(HUD_X, HUD_Y + 370, "- Avoid Reverse", GetColor(220, 220, 220));
 
     if (m_isClear)
@@ -127,6 +127,6 @@ void GameScene::UpdateEnemy_(float dt)
     while (m_enemyMoveTimer >= ENEMY_MOVE_INTERVAL)
     {
         m_enemyMoveTimer -= ENEMY_MOVE_INTERVAL;
-        m_enemy.Step(m_tileMap);
+        m_enemy.Step(m_tileMap, m_player.GetPosition());
     }
 }

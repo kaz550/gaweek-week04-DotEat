@@ -16,7 +16,7 @@ public:
 
 public:
     void Reset(const GridPos& startPos);
-    bool Step(const TileMap& map);
+    bool Step(const TileMap& map, const GridPos& targetPos);
 
     GridPos GetPosition() const;
     Direction GetDirection() const;
@@ -26,7 +26,8 @@ private:
     GridPos GetNextPosition_(Direction dir) const;
     bool CanMove_(Direction dir, const TileMap& map) const;
     Direction GetOppositeDirection_(Direction dir) const;
-    Direction ChooseNextDirection_(const TileMap& map) const;
+    Direction ChooseNextDirection_(const TileMap& map, const GridPos& targetPos) const;
+    int CalcManhattanDistance_(const GridPos& a, const GridPos& b) const;
 
 private:
     GridPos m_pos{};

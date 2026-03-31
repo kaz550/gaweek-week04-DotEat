@@ -1,6 +1,7 @@
 #include "Enemy.h"
 #include "TileMap.h"
 #include "DxLib.h"
+#include <cstdlib>
 #include <vector>
 
 void Enemy::Reset(const GridPos& startPos)
@@ -9,9 +10,9 @@ void Enemy::Reset(const GridPos& startPos)
     m_direction = Direction::Left;
 }
 
-bool Enemy::Step(const TileMap& map)
+bool Enemy::Step(const TileMap& map, const GridPos& targetPos)
 {
-    m_direction = ChooseNextDirection_(map);
+    m_direction = ChooseNextDirection_(map, targetPos);
 
     if (!CanMove_(m_direction, map))
     {
@@ -97,7 +98,7 @@ Enemy::Direction Enemy::GetOppositeDirection_(Direction dir) const
     return Direction::Left;
 }
 
-Enemy::Direction Enemy::ChooseNextDirection_(const TileMap& map) const
+Enemy::Direction Enemy::ChooseNextDirection_(const TileMap& map, const GridPos& targetPos) const
 {
     std::vector<Direction> availableDirections;
 
@@ -125,11 +126,43 @@ Enemy::Direction Enemy::ChooseNextDirection_(const TileMap& map) const
         }
     }
 
-    if (!preferredDirections.empty())
+    const std::vector<Direction>& directionsToEvaluate =
+        preferredDirections.empty() ? availableDirections : preferredDirections;
+
+    Direction bestDirection = directionsToEvaluate[0];
+    int bestDistance = CalcManhattanDistance_(GetNextPosition_(bestDirection), targetPos);
+
+    std::vector<Direction> bestDirections;
+    bestDirections.push_back(bestDirection);
+
+    for (size_t i = 1; i < directionsToEvaluate.size(); ++i)
     {
-        const int index = GetRand(static_cast<int>(preferredDirections.size()) - 1);
-        return preferredDirections[index];
+        const Direction dir = directionsToEvaluate[i];
+        const GridPos nextPos = GetNextPosition_(dir);
+        const int distance = CalcManhattanDistance_(nextPos, targetPos);
+
+        if (distance < bestDistance)
+        {
+            bestDistance = distance;
+            bestDirections.clear();
+            bestDirections.push_back(dir);
+        }
+        else if (distance == bestDistance)
+        {
+            bestDirections.push_back(dir);
+        }
     }
 
-    return opposite;
+    if (bestDirections.size() == 1)
+    {
+        return bestDirections[0];
+    }
+
+    const int index = GetRand(static_cast<int>(bestDirections.size()) - 1);
+    return bestDirections[index];
+}
+
+int Enemy::CalcManhattanDistance_(const GridPos& a, const GridPos& b) const
+{
+    return abs(a.x - b.x) + abs(a.y - b.y);
 }
