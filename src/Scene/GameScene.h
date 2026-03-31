@@ -28,11 +28,13 @@ private:
 
     static constexpr float PLAYER_MOVE_INTERVAL = 0.16f;
     static constexpr float ENEMY_MOVE_INTERVAL = 0.18f;
+    static constexpr float FRIGHTENED_DURATION = 6.0f;
 
 private:
     void HandleInput_(const class Input& input);
     void UpdatePlayer_(float dt);
     void UpdateEnemy_(float dt);
+    void UpdateEnemyState_(float dt);
 
 private:
     SceneManager* m_mgr = nullptr;
@@ -47,4 +49,5 @@ private:
 
     float m_playerMoveTimer = 0.0f;
     float m_enemyMoveTimer = 0.0f;
+    float m_frightenedTimer = 0.0f;
 };

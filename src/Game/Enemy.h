@@ -14,9 +14,18 @@ public:
         Right
     };
 
+    enum class State
+    {
+        Normal,
+        Frightened
+    };
+
 public:
     void Reset(const GridPos& startPos);
     bool Step(const TileMap& map, const GridPos& targetPos);
+
+    void SetState(State state);
+    State GetState() const;
 
     GridPos GetPosition() const;
     Direction GetDirection() const;
@@ -32,4 +41,5 @@ private:
 private:
     GridPos m_pos{};
     Direction m_direction = Direction::Left;
+    State m_state = State::Normal;
 };

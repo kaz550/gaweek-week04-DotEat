@@ -21,6 +21,7 @@ void GameScene::Enter()
 
     m_playerMoveTimer = 0.0f;
     m_enemyMoveTimer = 0.0f;
+    m_frightenedTimer = 0.0f;
 }
 
 void GameScene::Update(float dt, const Input& input)
@@ -31,6 +32,7 @@ void GameScene::Update(float dt, const Input& input)
     }
 
     HandleInput_(input);
+    UpdateEnemyState_(dt);
     UpdatePlayer_(dt);
     UpdateEnemy_(dt);
 }
@@ -56,14 +58,25 @@ void GameScene::Draw()
     DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "DOT   : %d", m_collectedDots);
     DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
 
-    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day4", GetColor(180, 180, 180));
+    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day5", GetColor(180, 180, 180));
     DrawString(HUD_X, HUD_Y + 190, "[Move]", GetColor(255, 220, 120));
     DrawString(HUD_X, HUD_Y + 220, "Hold Arrow / WASD", GetColor(220, 220, 220));
 
     DrawString(HUD_X, HUD_Y + 280, "[Today]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 310, "- Manhattan AI", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 340, "- Chase Player", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 370, "- Avoid Reverse", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 310, "- Power Food", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 340, "- Frightened State", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 370, "- Run Away AI", GetColor(220, 220, 220));
+
+    if (m_frightenedTimer > 0.0f)
+    {
+        DrawFormatString(
+            HUD_X,
+            HUD_Y + 430,
+            GetColor(120, 220, 255),
+            "FRIGHTENED : %.1f",
+            m_frightenedTimer
+        );
+    }
 
     if (m_isClear)
     {
@@ -92,6 +105,27 @@ void GameScene::HandleInput_(const Input& input)
     }
 }
 
+void GameScene::UpdateEnemyState_(float dt)
+{
+    if (m_frightenedTimer > 0.0f)
+    {
+        m_frightenedTimer -= dt;
+        if (m_frightenedTimer < 0.0f)
+        {
+            m_frightenedTimer = 0.0f;
+        }
+    }
+
+    if (m_frightenedTimer > 0.0f)
+    {
+        m_enemy.SetState(Enemy::State::Frightened);
+    }
+    else
+    {
+        m_enemy.SetState(Enemy::State::Normal);
+    }
+}
+
 void GameScene::UpdatePlayer_(float dt)
 {
     m_playerMoveTimer += dt;
@@ -106,16 +140,24 @@ void GameScene::UpdatePlayer_(float dt)
             continue;
         }
 
-        if (m_tileMap.CollectDot(m_player.GetPosition()))
+        const TileMap::CollectResult result = m_tileMap.CollectItem(m_player.GetPosition());
+
+        if (result == TileMap::CollectResult::Dot)
         {
             m_score += 10;
             ++m_collectedDots;
+        }
+        else if (result == TileMap::CollectResult::PowerFood)
+        {
+            m_score += 50;
+            ++m_collectedDots;
+            m_frightenedTimer = FRIGHTENED_DURATION;
+        }
 
-            if (m_tileMap.GetRemainingDotCount() <= 0)
-            {
-                m_isClear = true;
-                break;
-            }
+        if (m_tileMap.GetRemainingDotCount() <= 0)
+        {
+            m_isClear = true;
+            break;
         }
     }
 }

@@ -8,6 +8,7 @@ void Enemy::Reset(const GridPos& startPos)
 {
     m_pos = startPos;
     m_direction = Direction::Left;
+    m_state = State::Normal;
 }
 
 bool Enemy::Step(const TileMap& map, const GridPos& targetPos)
@@ -21,6 +22,16 @@ bool Enemy::Step(const TileMap& map, const GridPos& targetPos)
 
     m_pos = GetNextPosition_(m_direction);
     return true;
+}
+
+void Enemy::SetState(State state)
+{
+    m_state = state;
+}
+
+Enemy::State Enemy::GetState() const
+{
+    return m_state;
 }
 
 GridPos Enemy::GetPosition() const
@@ -38,6 +49,12 @@ void Enemy::Draw(int fieldX, int fieldY, int cellSize) const
     const int cx = fieldX + m_pos.x * cellSize + cellSize / 2;
     const int cy = fieldY + m_pos.y * cellSize + cellSize / 2;
 
+    int color = GetColor(255, 80, 80);
+    if (m_state == State::Frightened)
+    {
+        color = GetColor(80, 180, 255);
+    }
+
     DrawTriangle(
         cx,
         cy - 10,
@@ -45,7 +62,7 @@ void Enemy::Draw(int fieldX, int fieldY, int cellSize) const
         cy + 10,
         cx + 10,
         cy + 10,
-        GetColor(255, 80, 80),
+        color,
         TRUE
     );
 
@@ -129,11 +146,13 @@ Enemy::Direction Enemy::ChooseNextDirection_(const TileMap& map, const GridPos& 
     const std::vector<Direction>& directionsToEvaluate =
         preferredDirections.empty() ? availableDirections : preferredDirections;
 
-    Direction bestDirection = directionsToEvaluate[0];
-    int bestDistance = CalcManhattanDistance_(GetNextPosition_(bestDirection), targetPos);
-
     std::vector<Direction> bestDirections;
-    bestDirections.push_back(bestDirection);
+    bestDirections.push_back(directionsToEvaluate[0]);
+
+    int bestDistance = CalcManhattanDistance_(
+        GetNextPosition_(directionsToEvaluate[0]),
+        targetPos
+    );
 
     for (size_t i = 1; i < directionsToEvaluate.size(); ++i)
     {
@@ -141,15 +160,31 @@ Enemy::Direction Enemy::ChooseNextDirection_(const TileMap& map, const GridPos& 
         const GridPos nextPos = GetNextPosition_(dir);
         const int distance = CalcManhattanDistance_(nextPos, targetPos);
 
-        if (distance < bestDistance)
+        if (m_state == State::Normal)
         {
-            bestDistance = distance;
-            bestDirections.clear();
-            bestDirections.push_back(dir);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestDirections.clear();
+                bestDirections.push_back(dir);
+            }
+            else if (distance == bestDistance)
+            {
+                bestDirections.push_back(dir);
+            }
         }
-        else if (distance == bestDistance)
+        else
         {
-            bestDirections.push_back(dir);
+            if (distance > bestDistance)
+            {
+                bestDistance = distance;
+                bestDirections.clear();
+                bestDirections.push_back(dir);
+            }
+            else if (distance == bestDistance)
+            {
+                bestDirections.push_back(dir);
+            }
         }
     }
 

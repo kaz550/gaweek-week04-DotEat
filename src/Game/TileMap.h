@@ -8,7 +8,15 @@ public:
     {
         Empty,
         Wall,
-        Dot
+        Dot,
+        PowerFood
+    };
+
+    enum class CollectResult
+    {
+        None,
+        Dot,
+        PowerFood
     };
 
 public:
@@ -21,7 +29,8 @@ public:
     bool IsInside(const GridPos& pos) const;
     bool IsWall(const GridPos& pos) const;
     bool HasDot(const GridPos& pos) const;
-    bool CollectDot(const GridPos& pos);
+    bool HasPowerFood(const GridPos& pos) const;
+    CollectResult CollectItem(const GridPos& pos);
 
     int GetRemainingDotCount() const;
     GridPos GetPlayerStart() const;

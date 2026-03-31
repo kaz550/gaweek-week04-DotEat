@@ -35,16 +35,38 @@ bool TileMap::HasDot(const GridPos& pos) const
     return m_tiles[pos.y][pos.x] == Tile::Dot;
 }
 
-bool TileMap::CollectDot(const GridPos& pos)
+bool TileMap::HasPowerFood(const GridPos& pos) const
 {
-    if (!HasDot(pos))
+    if (!IsInside(pos))
     {
         return false;
     }
 
-    m_tiles[pos.y][pos.x] = Tile::Empty;
-    --m_remainingDots;
-    return true;
+    return m_tiles[pos.y][pos.x] == Tile::PowerFood;
+}
+
+TileMap::CollectResult TileMap::CollectItem(const GridPos& pos)
+{
+    if (!IsInside(pos))
+    {
+        return CollectResult::None;
+    }
+
+    if (m_tiles[pos.y][pos.x] == Tile::Dot)
+    {
+        m_tiles[pos.y][pos.x] = Tile::Empty;
+        --m_remainingDots;
+        return CollectResult::Dot;
+    }
+
+    if (m_tiles[pos.y][pos.x] == Tile::PowerFood)
+    {
+        m_tiles[pos.y][pos.x] = Tile::Empty;
+        --m_remainingDots;
+        return CollectResult::PowerFood;
+    }
+
+    return CollectResult::None;
 }
 
 int TileMap::GetRemainingDotCount() const
@@ -107,6 +129,16 @@ void TileMap::Draw(int fieldX, int fieldY, int cellSize) const
                         TRUE
                     );
                 }
+                else if (m_tiles[y][x] == Tile::PowerFood)
+                {
+                    DrawCircle(
+                        px + cellSize / 2,
+                        py + cellSize / 2,
+                        8,
+                        GetColor(255, 255, 180),
+                        TRUE
+                    );
+                }
             }
         }
     }
@@ -117,7 +149,7 @@ void TileMap::LoadFromText_()
     static const char* MAP[HEIGHT] =
     {
         "#####################",
-        "#P........#.........#",
+        "#Po.......#.......o.#",
         "#.###.###.#.###.###.#",
         "#...................#",
         "#.###.#.#####.#.###.#",
@@ -135,7 +167,7 @@ void TileMap::LoadFromText_()
         "#.#####.#.#.#.#####.#",
         "#.......#...#.......#",
         "#.###.#####.#####.#.#",
-        "#........#........#.#",
+        "#o.......#.......o..#",
         "#####################"
     };
 
@@ -154,6 +186,11 @@ void TileMap::LoadFromText_()
             else if (c == '.')
             {
                 m_tiles[y][x] = Tile::Dot;
+                ++m_remainingDots;
+            }
+            else if (c == 'o')
+            {
+                m_tiles[y][x] = Tile::PowerFood;
                 ++m_remainingDots;
             }
             else if (c == 'P')
