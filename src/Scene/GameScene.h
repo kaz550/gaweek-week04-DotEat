@@ -25,6 +25,12 @@ private:
     static constexpr int HUD_X = 760;
     static constexpr int HUD_Y = 40;
 
+    static constexpr float MOVE_INTERVAL = 0.16f;
+
+private:
+    void HandleInput_(const class Input& input);
+    void UpdateMovement_(float dt);
+
 private:
     SceneManager* m_mgr = nullptr;
 
@@ -34,4 +40,6 @@ private:
     int m_score = 0;
     int m_collectedDots = 0;
     bool m_isClear = false;
+
+    float m_moveTimer = 0.0f;
 };

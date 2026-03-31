@@ -17,49 +17,18 @@ void GameScene::Enter()
     m_score = 0;
     m_collectedDots = 0;
     m_isClear = false;
+    m_moveTimer = 0.0f;
 }
 
 void GameScene::Update(float dt, const Input& input)
 {
-    (void)dt;
-
     if (m_isClear)
     {
         return;
     }
 
-    bool moved = false;
-
-    if (input.Triggered(Action::Up))
-    {
-        moved = m_player.TryMove(Player::Direction::Up, m_tileMap);
-    }
-    else if (input.Triggered(Action::Down))
-    {
-        moved = m_player.TryMove(Player::Direction::Down, m_tileMap);
-    }
-    else if (input.Triggered(Action::Left))
-    {
-        moved = m_player.TryMove(Player::Direction::Left, m_tileMap);
-    }
-    else if (input.Triggered(Action::Right))
-    {
-        moved = m_player.TryMove(Player::Direction::Right, m_tileMap);
-    }
-
-    if (moved)
-    {
-        if (m_tileMap.CollectDot(m_player.GetPosition()))
-        {
-            m_score += 10;
-            ++m_collectedDots;
-
-            if (m_tileMap.GetRemainingDotCount() <= 0)
-            {
-                m_isClear = true;
-            }
-        }
-    }
+    HandleInput_(input);
+    UpdateMovement_(dt);
 }
 
 void GameScene::Draw()
@@ -82,18 +51,66 @@ void GameScene::Draw()
     DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "DOT   : %d", m_collectedDots);
     DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
 
-    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day1", GetColor(180, 180, 180));
+    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day2", GetColor(180, 180, 180));
     DrawString(HUD_X, HUD_Y + 190, "[Move]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 220, "Arrow / WASD", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 220, "Hold Arrow / WASD", GetColor(220, 220, 220));
 
     DrawString(HUD_X, HUD_Y + 280, "[Today]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 310, "- TileMap", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 340, "- Grid Move", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 370, "- Dot Collect", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 310, "- Direction State", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 340, "- Hold Move", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 370, "- Reserved Turn", GetColor(220, 220, 220));
 
     if (m_isClear)
     {
         DrawBox(300, 300, 980, 380, GetColor(0, 0, 0), TRUE);
         DrawString(520, 325, "ALL DOTS CLEAR!", GetColor(255, 240, 120));
+    }
+}
+
+void GameScene::HandleInput_(const Input& input)
+{
+    if (input.Pressed(Action::Up))
+    {
+        m_player.SetDesiredDirection(Player::Direction::Up);
+    }
+    else if (input.Pressed(Action::Down))
+    {
+        m_player.SetDesiredDirection(Player::Direction::Down);
+    }
+    else if (input.Pressed(Action::Left))
+    {
+        m_player.SetDesiredDirection(Player::Direction::Left);
+    }
+    else if (input.Pressed(Action::Right))
+    {
+        m_player.SetDesiredDirection(Player::Direction::Right);
+    }
+}
+
+void GameScene::UpdateMovement_(float dt)
+{
+    m_moveTimer += dt;
+
+    while (m_moveTimer >= MOVE_INTERVAL)
+    {
+        m_moveTimer -= MOVE_INTERVAL;
+
+        const bool moved = m_player.Step(m_tileMap);
+        if (!moved)
+        {
+            continue;
+        }
+
+        if (m_tileMap.CollectDot(m_player.GetPosition()))
+        {
+            m_score += 10;
+            ++m_collectedDots;
+
+            if (m_tileMap.GetRemainingDotCount() <= 0)
+            {
+                m_isClear = true;
+                break;
+            }
+        }
     }
 }

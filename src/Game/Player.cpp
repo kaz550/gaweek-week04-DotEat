@@ -6,25 +6,38 @@ void Player::Reset(const GridPos& startPos)
 {
     m_pos = startPos;
     m_direction = Direction::Left;
+    m_desiredDirection = Direction::Left;
 }
 
-bool Player::TryMove(Direction dir, const TileMap& map)
+void Player::SetDesiredDirection(Direction dir)
 {
-    const GridPos next = GetNextPosition_(dir);
+    m_desiredDirection = dir;
+}
 
-    if (map.IsWall(next))
+bool Player::Step(const TileMap& map)
+{
+    if (CanMove_(m_desiredDirection, map))
+    {
+        m_direction = m_desiredDirection;
+    }
+
+    if (!CanMove_(m_direction, map))
     {
         return false;
     }
 
-    m_pos = next;
-    m_direction = dir;
+    m_pos = GetNextPosition_(m_direction);
     return true;
 }
 
 GridPos Player::GetPosition() const
 {
     return m_pos;
+}
+
+Player::Direction Player::GetDirection() const
+{
+    return m_direction;
 }
 
 void Player::Draw(int fieldX, int fieldY, int cellSize) const
@@ -35,13 +48,26 @@ void Player::Draw(int fieldX, int fieldY, int cellSize) const
 
     DrawCircle(cx, cy, radius, GetColor(255, 230, 40), TRUE);
 
-    DrawCircle(
-        cx + radius / 3,
-        cy - radius / 3,
-        2,
-        GetColor(20, 20, 20),
-        TRUE
-    );
+    int eyeX = cx;
+    int eyeY = cy;
+
+    switch (m_direction)
+    {
+    case Direction::Up:
+        eyeY -= radius / 3;
+        break;
+    case Direction::Down:
+        eyeY += radius / 3;
+        break;
+    case Direction::Left:
+        eyeX -= radius / 3;
+        break;
+    case Direction::Right:
+        eyeX += radius / 3;
+        break;
+    }
+
+    DrawCircle(eyeX, eyeY, 2, GetColor(20, 20, 20), TRUE);
 }
 
 GridPos Player::GetNextPosition_(Direction dir) const
@@ -65,4 +91,10 @@ GridPos Player::GetNextPosition_(Direction dir) const
     }
 
     return next;
+}
+
+bool Player::CanMove_(Direction dir, const TileMap& map) const
+{
+    const GridPos next = GetNextPosition_(dir);
+    return !map.IsWall(next);
 }
