@@ -136,9 +136,9 @@
     <ClCompile Include="src\Core\Fps.cpp" />
     <ClCompile Include="src\Core\Quality.cpp" />
     <ClCompile Include="src\Core\Time.cpp" />
-    <ClCompile Include="src\Game\Food.cpp" />
+    <ClCompile Include="src\Game\Player.cpp" />
     <ClCompile Include="src\Game\Score.cpp" />
-    <ClCompile Include="src\Game\Snake.cpp" />
+    <ClCompile Include="src\Game\TileMap.cpp" />
     <ClCompile Include="src\Input\Input.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\Render\Camera2D.cpp" />
@@ -157,10 +157,10 @@
     <ClInclude Include="src\Core\Time.h" />
     <ClInclude Include="src\Game\Aabb.h" />
     <ClInclude Include="src\Game\Collision.h" />
-    <ClInclude Include="src\Game\Food.h" />
     <ClInclude Include="src\Game\GridPos.h" />
+    <ClInclude Include="src\Game\Player.h" />
     <ClInclude Include="src\Game\Score.h" />
-    <ClInclude Include="src\Game\Snake.h" />
+    <ClInclude Include="src\Game\TileMap.h" />
     <ClInclude Include="src\Game\Vec2.h" />
     <ClInclude Include="src\Input\Input.h" />
     <ClInclude Include="src\Render\Camera2D.h" />
