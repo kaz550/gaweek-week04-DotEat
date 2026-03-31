@@ -1,6 +1,7 @@
 #pragma once
 #include "IScene.h"
 #include "../Game/Player.h"
+#include "../Game/Enemy.h"
 #include "../Game/TileMap.h"
 #include "SceneContext.h"
 
@@ -25,21 +26,25 @@ private:
     static constexpr int HUD_X = 760;
     static constexpr int HUD_Y = 40;
 
-    static constexpr float MOVE_INTERVAL = 0.16f;
+    static constexpr float PLAYER_MOVE_INTERVAL = 0.16f;
+    static constexpr float ENEMY_MOVE_INTERVAL = 0.18f;
 
 private:
     void HandleInput_(const class Input& input);
-    void UpdateMovement_(float dt);
+    void UpdatePlayer_(float dt);
+    void UpdateEnemy_(float dt);
 
 private:
     SceneManager* m_mgr = nullptr;
 
     TileMap m_tileMap;
     Player m_player;
+    Enemy m_enemy;
 
     int m_score = 0;
     int m_collectedDots = 0;
     bool m_isClear = false;
 
-    float m_moveTimer = 0.0f;
+    float m_playerMoveTimer = 0.0f;
+    float m_enemyMoveTimer = 0.0f;
 };

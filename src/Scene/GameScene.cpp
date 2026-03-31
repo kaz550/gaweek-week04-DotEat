@@ -13,11 +13,14 @@ void GameScene::Enter()
 {
     m_tileMap.Load();
     m_player.Reset(m_tileMap.GetPlayerStart());
+    m_enemy.Reset({ 10, 10 });
 
     m_score = 0;
     m_collectedDots = 0;
     m_isClear = false;
-    m_moveTimer = 0.0f;
+
+    m_playerMoveTimer = 0.0f;
+    m_enemyMoveTimer = 0.0f;
 }
 
 void GameScene::Update(float dt, const Input& input)
@@ -28,7 +31,8 @@ void GameScene::Update(float dt, const Input& input)
     }
 
     HandleInput_(input);
-    UpdateMovement_(dt);
+    UpdatePlayer_(dt);
+    UpdateEnemy_(dt);
 }
 
 void GameScene::Draw()
@@ -46,19 +50,20 @@ void GameScene::Draw()
 
     m_tileMap.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
     m_player.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
+    m_enemy.Draw(FIELD_X, FIELD_Y, CELL_SIZE);
 
     DrawFormatString(HUD_X, HUD_Y, GetColor(255, 255, 255), "SCORE : %d", m_score);
     DrawFormatString(HUD_X, HUD_Y + 40, GetColor(255, 255, 255), "DOT   : %d", m_collectedDots);
     DrawFormatString(HUD_X, HUD_Y + 80, GetColor(255, 255, 255), "LEFT  : %d", m_tileMap.GetRemainingDotCount());
 
-    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day2", GetColor(180, 180, 180));
+    DrawString(HUD_X, HUD_Y + 140, "Week4 Dot Eat - Day3", GetColor(180, 180, 180));
     DrawString(HUD_X, HUD_Y + 190, "[Move]", GetColor(255, 220, 120));
     DrawString(HUD_X, HUD_Y + 220, "Hold Arrow / WASD", GetColor(220, 220, 220));
 
     DrawString(HUD_X, HUD_Y + 280, "[Today]", GetColor(255, 220, 120));
-    DrawString(HUD_X, HUD_Y + 310, "- Direction State", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 340, "- Hold Move", GetColor(220, 220, 220));
-    DrawString(HUD_X, HUD_Y + 370, "- Reserved Turn", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 310, "- Enemy Class", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 340, "- Random Branch", GetColor(220, 220, 220));
+    DrawString(HUD_X, HUD_Y + 370, "- Avoid Reverse", GetColor(220, 220, 220));
 
     if (m_isClear)
     {
@@ -87,13 +92,13 @@ void GameScene::HandleInput_(const Input& input)
     }
 }
 
-void GameScene::UpdateMovement_(float dt)
+void GameScene::UpdatePlayer_(float dt)
 {
-    m_moveTimer += dt;
+    m_playerMoveTimer += dt;
 
-    while (m_moveTimer >= MOVE_INTERVAL)
+    while (m_playerMoveTimer >= PLAYER_MOVE_INTERVAL)
     {
-        m_moveTimer -= MOVE_INTERVAL;
+        m_playerMoveTimer -= PLAYER_MOVE_INTERVAL;
 
         const bool moved = m_player.Step(m_tileMap);
         if (!moved)
@@ -112,5 +117,16 @@ void GameScene::UpdateMovement_(float dt)
                 break;
             }
         }
+    }
+}
+
+void GameScene::UpdateEnemy_(float dt)
+{
+    m_enemyMoveTimer += dt;
+
+    while (m_enemyMoveTimer >= ENEMY_MOVE_INTERVAL)
+    {
+        m_enemyMoveTimer -= ENEMY_MOVE_INTERVAL;
+        m_enemy.Step(m_tileMap);
     }
 }
